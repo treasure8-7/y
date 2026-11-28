@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TREASURE 20席ランダム席替えメーカー</title>
+  <style>
+    /* =====================================================================
+       Zero-dependency high-contrast Japanese UI & layout styles
+       ===================================================================== */
+    :root {
+      --bg-top: #e0f2fe;
+      --bg-mid: #f8fafc;
+      --bg-bot: #e0e7ff;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --accent-soft: #e0f2fe;
+      --gold-bg: #fef3c7;
+      --gold-border: #d97706;
+      --gold-text: #92400e;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --danger-bg: #fff1f2;
+      --danger-border: #fecdd3;
+      --danger-text: #be123c;
+      --success-bg: #059669;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 26px -6px rgba(15, 23, 42, 0.1);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 48%, var(--bg-bot) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Toast notification */
+    .toast-box {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translate(-50%, -12px);
+      z-index: 900;
+      max-width: min(92vw, 520px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+
+    .toast-box.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-inner {
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+      text-align: center;
+    }
+
+    /* Main container */
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .app-shell {
+        padding: 26px 24px 60px;
+        gap: 20px;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      padding: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 24px;
+      }
+    }
+
+    .error-banner {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    /* Header & navigation */
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .app-title {
+      margin: 6px 0 2px;
+      font-size: clamp(1.35rem, 3.2vw, 2rem);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+    }
+
+    .app-subtitle {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .draw-counter {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 10px 16px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 18px -4px rgba(29, 78, 216, 0.35);
+      padding: 12px 22px;
+      font-size: 0.96rem;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0369a1 0%, #1e40af 100%);
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #eef2f6;
+    }
+
+    .btn-success {
+      background: var(--success-bg);
+      color: #ffffff;
+      box-shadow: 0 6px 14px -4px rgba(5, 150, 105, 0.35);
+    }
+
+    .btn-success:hover {
+      background: #047857;
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-x {
+      background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-x:hover {
+      background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border-color: var(--danger-border);
+    }
+
+    .btn-danger-soft:hover {
+      background: #ffe4e6;
+    }
+
+    /* Page tabs */
+    .nav-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--accent-dark);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .count-pill {
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    /* Player name & Oshi controls */
+    .controls-grid {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .controls-grid {
+        grid-template-columns: 320px 1fr;
+        align-items: start;
+      }
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .text-input:focus {
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.16);
+    }
+
+    .oshi-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent-dark);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .oshi-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .oshi-chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .oshi-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .oshi-chip.selected {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    /* Random outcome banner */
+    .outcome-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .outcome-kicker {
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--accent-dark);
+    }
+
+    .outcome-comment {
+      margin: 4px 0 0;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .outcome-badge {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #bae6fd;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .outcome-badge.solo {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+
+    .outcome-badge.spaced {
+      background: #ccfbf1;
+      border-color: #5eead4;
+      color: #0f766e;
+    }
+
+    .outcome-badge.near {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    /* Main two-column stage layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1.65fr 1fr;
+      }
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .section-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .legend-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .legend-pill.user {
+      background: var(--gold-bg);
+      border-color: var(--gold-border);
+      color: var(--gold-text);
+    }
+
+    .legend-pill.oshi {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .legend-pill.empty {
+      background: #f1f5f9;
+      border-color: var(--border-soft);
+      color: var(--text-muted);
+    }
+
+    .stage-bar {
+      background: linear-gradient(90deg, #0369a1 0%, #0284c7 50%, #1d4ed8 100%);
+      color: #ffffff;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+
+    .back-bar {
+      background: #f1f5f9;
+      border: 1px solid var(--border-soft);
+      color: var(--text-sub);
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 7px 12px;
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+    }
+
+    /* 20-seat grid (4 rows x 5 cols: A1-D5) */
+    @keyframes seatPop {
+      0% {
+        opacity: 0.45;
+        transform: scale(0.95) translateY(5px);
+      }
+      70% {
+        opacity: 1;
+        transform: scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 540px) {
+      .seats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 760px) {
+      .seats-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .seat-cell {
+      border: 2px solid var(--border);
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      padding: 10px 11px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seat-cell.animate {
+      animation: seatPop 0.3s ease both;
+    }
+
+    .seat-cell.is-empty {
+      background: #f1f5f9;
+      border-color: var(--border-soft);
+    }
+
+    .seat-cell.is-user {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-color: var(--gold-border);
+      box-shadow: 0 8px 18px -6px rgba(217, 119, 6, 0.35);
+    }
+
+    .seat-cell.is-oshi {
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+      border-color: var(--accent);
+      box-shadow: 0 8px 18px -6px rgba(2, 132, 199, 0.32);
+    }
+
+    .seat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .seat-code {
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: var(--text-sub);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 1px 7px;
+    }
+
+    .seat-tag {
+      font-size: 0.66rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #ffffff;
+    }
+
+    .seat-tag.user {
+      background: #b45309;
+    }
+
+    .seat-tag.oshi {
+      background: #0369a1;
+    }
+
+    .seat-name {
+      margin-top: 8px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .seat-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .seat-empty-label {
+      margin: auto 0;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #94a3b8;
+    }
+
+    /* Right sidebar cards */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .solo-box {
+      background: #ede9fe;
+      border: 1px solid #c4b5fd;
+      color: #4c1d95;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .solo-box p {
+      margin: 4px 0 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .neighbor-list {
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .neighbor-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 0.8rem;
+    }
+
+    .neighbor-row:last-child {
+      border-bottom: none;
+    }
+
+    .neighbor-dir {
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .neighbor-seat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+
+    .neighbor-who {
+      font-weight: 900;
+      color: var(--text-main);
+    }
+
+    .neighbor-who.empty {
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .neighbor-who.oshi {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border: 1px solid #bae6fd;
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .oshi-dist-card {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .oshi-dist-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .oshi-dist-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 0.9rem;
+    }
+
+    .oshi-seat-pill {
+      background: #ffffff;
+      color: var(--accent-dark);
+      border: 1px solid #7dd3fc;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .oshi-dist-main {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .oshi-dist-sub {
+      margin-top: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    /* Save, short text, PNG & X share panel */
+    .save-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 820px) {
+      .save-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .save-inputs {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .save-inputs {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .save-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .short-preview-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .short-preview-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .short-text {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .share-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .share-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .helper-note {
+      margin: 10px 0 0;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Saved results page */
+    .saved-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .saved-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 960px) {
+      .saved-grid {
+        grid-template-columns: 1fr 1.45fr;
+      }
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .saved-item {
+      background: #ffffff;
+      border: 2px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .saved-item:hover {
+      border-color: #7dd3fc;
+    }
+
+    .saved-item.selected {
+      background: #f0f9ff;
+      border-color: var(--accent);
+    }
+
+    .saved-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fav-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #475569;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .fav-btn.active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #b45309;
+    }
+
+    .saved-meta {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .saved-memo {
+      margin-top: 8px;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent-dark);
+      word-break: break-word;
+    }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 540px) {
+      .mini-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .mini-seat {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      min-height: 64px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .mini-seat.is-empty {
+      background: #f1f5f9;
+      border-color: var(--border-soft);
+    }
+
+    .mini-seat.is-user {
+      background: var(--gold-bg);
+      border-color: var(--gold-border);
+    }
+
+    .mini-seat.is-oshi {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .detail-summary-box {
+      margin-top: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast-box" class="toast-box" role="status" aria-live="polite">
+    <div id="toast-text" class="toast-inner"></div>
+  </div>
+
+  <div class="app-shell">
+    <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+    <!-- =====================================================================
+         Header, Shuffle Action, Page Tabs, Player Name & Oshi Selector
+         ===================================================================== -->
+    <header class="card">
+      <div class="header-top">
+        <div>
+          <span class="pill-tag">TREASURE 10人 + 自分 = 11人 ／ 全20席（A1〜D5・空席9）</span>
+          <h1 class="app-title">TREASURE 20席ランダム席替えメーカー</h1>
+          <p class="app-subtitle">完全ランダムの20席配置から、隣の席・推しとの距離・自然発生した配置特徴を毎回チェック！</p>
+        </div>
+
+        <div class="header-actions">
+          <span id="draw-counter" class="draw-counter">シャッフル：1回目</span>
+          <button id="shuffle-btn" type="button" class="btn btn-primary">
+            <span>🎲</span>
+            <span>席替えする！</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="nav-bar" aria-label="ページ切り替え">
+        <div class="tab-group">
+          <button id="tab-shuffle-btn" type="button" class="tab-btn active" aria-current="page">
+            <span>🪑</span>
+            <span>席替えメイン</span>
+          </button>
+          <button id="tab-saved-btn" type="button" class="tab-btn">
+            <span>📌</span>
+            <span>保存結果</span>
+            <span id="saved-count-badge" class="count-pill">0</span>
+          </button>
+        </div>
+        <span id="storage-status-text" class="section-sub">ブラウザ保存対応（自動フォールバックあり）</span>
+      </nav>
+
+      <div class="controls-grid">
+        <div>
+          <label for="my-name-input" class="field-label">★ あなたの名前（任意・初期値「自分」）</label>
+          <div class="input-row">
+            <input
+              id="my-name-input"
+              type="text"
+              maxlength="14"
+              value="自分"
+              placeholder="自分"
+              class="text-input"
+            />
+            <button id="reset-name-btn" type="button" class="btn btn-secondary">戻す</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="oshi-header">
+            <span class="field-label" style="margin: 0;">♡ 登録する推し（10人から選択・距離を自動計算）</span>
+            <button id="clear-oshi-btn" type="button" class="link-btn">推し選択を解除</button>
+          </div>
+          <div id="oshi-selector" class="oshi-list"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         Page 1: Main 20-Seat Random Seating Shuffle View
+         ===================================================================== -->
+    <main id="page-shuffle" class="app-shell" style="padding: 0; gap: 18px;">
+      <!-- Natural random emergence banner -->
+      <section class="card outcome-banner" aria-label="今回のランダム配置特徴">
+        <div>
+          <div class="outcome-kicker">RANDOM OUTCOME CHECK（完全ランダム結果）</div>
+          <p id="outcome-comment" class="outcome-comment"></p>
+        </div>
+        <div id="outcome-badges" class="badge-row"></div>
+      </section>
+
+      <!-- 20-seat grid + Neighbor & Oshi distance readout -->
+      <div class="main-grid">
+        <section class="card" aria-label="20席の座席表">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">20席 座席表（A列〜D列 × 1〜5番）</h2>
+              <p class="section-sub">A列が前方（FRONT）、D列が後方（BACK）です。残り9席は空席になります。</p>
+            </div>
+            <div class="legend-row">
+              <span class="legend-pill user">★ 自分</span>
+              <span class="legend-pill oshi">♡ 推し</span>
+              <span class="legend-pill">TREASURE</span>
+              <span class="legend-pill empty">空席</span>
+            </div>
+          </div>
+
+          <div class="stage-bar">▲ FRONT / STAGE（A列側） ▲</div>
+          <div id="seating-grid" class="seats-grid"></div>
+          <div class="back-bar">▼ BACK（D列側） ▼</div>
+        </section>
+
+        <aside class="side-stack">
+          <section class="card" aria-label="誰が隣にいるか">
+            <div class="section-head">
+              <h2 class="section-title">👀 誰が隣にいる？</h2>
+              <span id="my-seat-pill" class="legend-pill user"></span>
+            </div>
+            <div id="neighbors-container"></div>
+          </section>
+
+          <section class="card" aria-label="登録した推しとの距離">
+            <div class="section-head">
+              <h2 class="section-title">📏 登録した推しとの距離</h2>
+              <span class="pill-tag">毎シャッフル計算</span>
+            </div>
+            <div id="oshi-distance-container"></div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Save result, short share preview, PNG & X share -->
+      <section class="card" aria-label="結果保存・短い共有文・画像保存・X共有">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">結果保存・短い共有文・画像保存（PNG）・Xで共有</h2>
+            <p class="section-sub">メモ付き保存、140字以内の短文コピー、20席まとめPNG画像保存、X投稿リンクが使えます。</p>
+          </div>
+          <span id="share-length-pill" class="pill-tag">0 / 140文字</span>
+        </div>
+
+        <div class="save-box">
+          <div class="save-inputs">
+            <input
+              id="save-memo-input"
+              type="text"
+              maxlength="40"
+              placeholder="任意メモ（例：推しと隣！／静かなソロ席）"
+              class="text-input"
+            />
+            <label class="checkbox-label">
+              <input id="auto-save-checkbox" type="checkbox" />
+              <span>シャッフル時に自動保存</span>
+            </label>
+          </div>
+          <div class="save-btn-group">
+            <button id="save-current-btn" type="button" class="btn btn-success">
+              <span>💾</span>
+              <span>この結果を保存</span>
+            </button>
+            <button id="jump-saved-btn" type="button" class="btn btn-secondary">
+              <span>📌 保存結果を見る</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="short-preview-box">
+          <p id="short-share-preview" class="short-text"></p>
+          <button id="copy-short-btn" type="button" class="btn btn-secondary" style="flex-shrink: 0;">
+            <span>📋</span>
+            <span>短文コピー</span>
+          </button>
+        </div>
+
+        <div class="share-actions">
+          <button id="save-png-btn" type="button" class="btn btn-dark">
+            <span>🖼️</span>
+            <span>画像保存（PNG）</span>
+          </button>
+          <a
+            id="share-x-link"
+            href="https://twitter.com/intent/tweet?text=TREASURE"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-x"
+          >
+            <span>𝕏</span>
+            <span>Xで共有</span>
+          </a>
+        </div>
+
+        <p class="helper-note">
+          ※ 「Xで共有」を押すと短い投稿文入りの投稿画面が開きます。画像も添付したい場合は「画像保存（PNG）」で保存した画像をX投稿画面に添付してください。
+        </p>
+      </section>
+    </main>
+
+    <!-- =====================================================================
+         Page 2: Saved Results ("保存結果") History & Inspection View
+         ===================================================================== -->
+    <section id="page-saved" class="hidden" aria-label="保存結果ページ">
+      <div class="card">
+        <div class="header-top">
+          <div>
+            <h2 class="section-title" style="font-size: 1.2rem;">📌 保存結果（履歴）一覧</h2>
+            <p class="section-sub">保存した席替え結果の確認・お気に入りピン留め・PNG保存・JSON書き出し・削除ができます。</p>
+          </div>
+
+          <div class="header-actions">
+            <button id="back-shuffle-btn" type="button" class="btn btn-primary" style="padding: 10px 16px; font-size: 0.86rem;">
+              <span>← 席替えメインに戻る</span>
+            </button>
+            <button id="export-json-btn" type="button" class="btn btn-secondary">
+              <span>⬇️ JSON書き出し</span>
+            </button>
+            <button id="clear-saved-btn" type="button" class="btn btn-danger-soft">
+              <span>🗑️ 全削除</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="saved-toolbar">
+          <div class="tab-group">
+            <button id="filter-all-btn" type="button" class="tab-btn active">すべて</button>
+            <button id="filter-fav-btn" type="button" class="tab-btn">★ お気に入りのみ</button>
+          </div>
+          <span id="saved-stats-text" class="section-sub"></span>
+        </div>
+      </div>
+
+      <div class="saved-grid" style="margin-top: 18px;">
+        <div id="saved-list" class="saved-list"></div>
+        <div id="saved-detail-card" class="card"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. Constants & State
+         ===================================================================== */
+      const TREASURE_MEMBERS = [
+        { id: "HYUNSUK", name: "HYUNSUK", jp: "ヒョンソク" },
+        { id: "JIHOON", name: "JIHOON", jp: "ジフン" },
+        { id: "YOSHI", name: "YOSHI", jp: "ヨシ" },
+        { id: "JUNKYU", name: "JUNKYU", jp: "ジュンギュ" },
+        { id: "YOONJAEHYUK", name: "YOONJAEHYUK", jp: "ユン・ジェヒョク" },
+        { id: "ASAHI", name: "ASAHI", jp: "アサヒ" },
+        { id: "DOYOUNG", name: "DOYOUNG", jp: "ドヨン" },
+        { id: "HARUTO", name: "HARUTO", jp: "ハルト" },
+        { id: "PARKJEONGWOO", name: "PARKJEONGWOO", jp: "パク・ジョンウ" },
+        { id: "JUNGHWAN", name: "JUNGHWAN", jp: "ジョンファン" }
+      ];
+
+      const ROWS = 4; // A, B, C, D
+      const COLS = 5; // 1, 2, 3, 4, 5
+      const TOTAL_SEATS = ROWS * COLS; // 20 seats (11 people + 9 empty seats)
+      const ROW_LABELS = ["A", "B", "C", "D"];
+      const STORAGE_KEY = "treasure_20seats_saved_v2";
+      const AUTOSAVE_KEY = "treasure_20seats_autosave_v2";
+      const MAX_SAVED = 60;
+
+      const state = {
+        page: "shuffle", // "shuffle" | "saved"
+        savedFilter: "all", // "all" | "fav"
+        selectedSavedId: null,
+        autoSave: false,
+        savedRecords: [],
+        storageReady: true,
+        myName: "自分",
+        selectedOshiIds: ["HARUTO"],
+        seats: new Array(TOTAL_SEATS).fill(null),
+        drawCount: 0,
+        analysis: null
+      };
+
+      let toastTimeout = null;
+
+      /* =====================================================================
+         2. Helpers, Toast, Error Banner & Storage with Memory Fallback
+         ===================================================================== */
+      function showError(err) {
+        const banner = document.getElementById("error-banner");
+        if (!banner) return;
+        const msg = err && err.message ? err.message : String(err || "不明なエラー");
+        banner.textContent = "エラーが発生しました：" + msg;
+        banner.classList.remove("hidden");
+      }
+
+      function showToast(message) {
+        const box = document.getElementById("toast-box");
+        const text = document.getElementById("toast-text");
+        if (!box || !text) return;
+
+        text.textContent = message;
+        box.classList.add("show");
+
+        if (toastTimeout) {
+          clearTimeout(toastTimeout);
+        }
+        toastTimeout = setTimeout(function () {
+          box.classList.remove("show");
+        }, 2500);
+      }
+
+      function loadStorage() {
+        try {
+          state.autoSave = window.localStorage.getItem(AUTOSAVE_KEY) === "1";
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.savedRecords = [];
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.savedRecords = parsed.filter(function (rec) {
+              return rec && typeof rec.id === "string" && Array.isArray(rec.seats) && rec.seats.length === TOTAL_SEATS;
+            });
+          } else {
+            state.savedRecords = [];
+          }
+        } catch (err) {
+          state.storageReady = false;
+          const note = document.getElementById("storage-status-text");
+          if (note) {
+            note.textContent = "※ 制限環境のため画面内メモリ保存で動作中";
+          }
+        }
+      }
+
+      function saveStorage() {
+        if (!state.storageReady) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedRecords));
+          window.localStorage.setItem(AUTOSAVE_KEY, state.autoSave ? "1" : "0");
+        } catch (err) {
+          state.storageReady = false;
+          const note = document.getElementById("storage-status-text");
+          if (note) {
+            note.textContent = "※ 制限環境のため画面内メモリ保存で動作中";
+          }
+        }
+      }
+
+      function getMyName() {
+        const clean = (state.myName || "").trim();
+        return clean ? clean : "自分";
+      }
+
+      function getSeatCode(index) {
+        const r = Math.floor(index / COLS);
+        const c = index % COLS;
+        return (ROW_LABELS[r] || "A") + String(c + 1);
+      }
+
+      function getRowLabel(rowIndex) {
+        const labels = ["A列（最前列）", "B列（2列目）", "C列（3列目）", "D列（最後列）"];
+        return labels[rowIndex] || ((ROW_LABELS[rowIndex] || "") + "列");
+      }
+
+      function formatDate(ts) {
+        try {
+          const d = new Date(ts);
+          if (isNaN(d.getTime())) return "";
+          const p = function (n) {
+            return String(n).padStart(2, "0");
+          };
+          return d.getFullYear() + "/" + p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+        } catch (err) {
+          return "";
+        }
+      }
+
+      /* =====================================================================
+         3. Pure Random 20-Seat Shuffle & Natural Pattern / Neighbor / Distance Analysis
+         ===================================================================== */
+      function shuffleCopy(list) {
+        const arr = list.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = tmp;
+        }
+        return arr;
+      }
+
+      function generateRandomSeats() {
+        const people = TREASURE_MEMBERS.map(function (m) {
+          return { id: m.id, name: m.name, jp: m.jp, isUser: false };
+        });
+
+        people.push({
+          id: "USER_SELF",
+          name: getMyName(),
+          jp: "あなた",
+          isUser: true
+        });
+
+        // 20 seat slots shuffled; first 11 get a person, remaining 9 stay null (empty)
+        const indices = shuffleCopy(
+          Array.from({ length: TOTAL_SEATS }, function (_, idx) {
+            return idx;
+          })
+        );
+
+        const seats = new Array(TOTAL_SEATS).fill(null);
+        for (let i = 0; i < people.length; i++) {
+          seats[indices[i]] = people[i];
+        }
+        return seats;
+      }
+
+      function describePosition(dr, dc, manhattan) {
+        if (manhattan === 0) return "同じ席";
+        if (manhattan === 1) {
+          if (dr === 0 && dc === -1) return "すぐ左隣";
+          if (dr === 0 && dc === 1) return "すぐ右隣";
+          if (dr === -1 && dc === 0) return "すぐ前（1列前）";
+          if (dr === 1 && dc === 0) return "すぐ後ろ（1列後）";
+        }
+        if (Math.abs(dr) === 1 && Math.abs(dc) === 1) {
+          const v = dr < 0 ? "前" : "後";
+          const h = dc < 0 ? "左" : "右";
+          return "斜め" + v + h;
+        }
+
+        const parts = [];
+        if (dr < 0) parts.push(Math.abs(dr) + "列前");
+        if (dr > 0) parts.push(Math.abs(dr) + "列後");
+        if (dc < 0) parts.push(Math.abs(dc) + "席左");
+        if (dc > 0) parts.push(Math.abs(dc) + "席右");
+        return parts.join("・") + "（" + manhattan + "マス離れ）";
+      }
+
+      function analyzeSeats(seats, oshiIds) {
+        const activeOshi = Array.isArray(oshiIds) ? oshiIds : state.selectedOshiIds;
+        let userIdx = -1;
+        const memberIndexMap = {};
+
+        for (let i = 0; i < seats.length; i++) {
+          const person = seats[i];
+          if (!person) continue;
+          if (person.isUser) {
+            userIdx = i;
+          } else {
+            memberIndexMap[person.id] = i;
+          }
+        }
+
+        const userRow = userIdx >= 0 ? Math.floor(userIdx / COLS) : -1;
+        const userCol = userIdx >= 0 ? userIdx % COLS : -1;
+
+        const dirs = [
+          { dr: -1, dc: 0, label: "前（1列前）" },
+          { dr: 1, dc: 0, label: "後ろ（1列後）" },
+          { dr: 0, dc: -1, label: "左隣" },
+          { dr: 0, dc: 1, label: "右隣" },
+          { dr: -1, dc: -1, label: "斜め前左" },
+          { dr: -1, dc: 1, label: "斜め前右" },
+          { dr: 1, dc: -1, label: "斜め後左" },
+          { dr: 1, dc: 1, label: "斜め後右" }
+        ];
+
+        const neighbors = [];
+        const occupiedNeighbors = [];
+        let hasAdjacentFrontBackOrSide = false;
+
+        if (userIdx >= 0) {
+          for (let d = 0; d < dirs.length; d++) {
+            const dir = dirs[d];
+            const nr = userRow + dir.dr;
+            const nc = userCol + dir.dc;
+            if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS) {
+              const nIdx = nr * COLS + nc;
+              const occupant = seats[nIdx];
+              const isOrthogonal = Math.abs(dir.dr) + Math.abs(dir.dc) === 1;
+              const entry = {
+                dirLabel: dir.label,
+                code: getSeatCode(nIdx),
+                occupant: occupant
+              };
+              neighbors.push(entry);
+              if (occupant) {
+                occupiedNeighbors.push(entry);
+                if (isOrthogonal) {
+                  hasAdjacentFrontBackOrSide = true;
+                }
+              }
+            }
+          }
+        }
+
+        // Check if front/back in the same column have wide spacing (no one 1 row ahead or behind)
+        let hasImmediateFrontOrBackInCol = false;
+        if (userIdx >= 0) {
+          for (let i = 0; i < seats.length; i++) {
+            if (i === userIdx || !seats[i]) continue;
+            const r = Math.floor(i / COLS);
+            const c = i % COLS;
+            if (c === userCol && Math.abs(r - userRow) === 1) {
+              hasImmediateFrontOrBackInCol = true;
+            }
+          }
+        }
+
+        // Distance to registered oshi
+        const oshiDistances = [];
+        for (let i = 0; i < activeOshi.length; i++) {
+          const id = activeOshi[i];
+          const member = TREASURE_MEMBERS.find(function (m) {
+            return m.id === id;
+          });
+          if (!member) continue;
+
+          const oIdx = memberIndexMap[id];
+          if (typeof oIdx !== "number" || oIdx < 0) {
+            oshiDistances.push({
+              id: member.id,
+              name: member.name,
+              jp: member.jp,
+              code: "-",
+              manhattan: null,
+              euclidean: null,
+              positionText: "席未検出"
+            });
+            continue;
+          }
+
+          const oRow = Math.floor(oIdx / COLS);
+          const oCol = oIdx % COLS;
+          const dr = oRow - userRow;
+          const dc = oCol - userCol;
+          const manhattan = Math.abs(dr) + Math.abs(dc);
+          const euclidean = Number(Math.hypot(dr, dc).toFixed(1));
+
+          oshiDistances.push({
+            id: member.id,
+            name: member.name,
+            jp: member.jp,
+            code: getSeatCode(oIdx),
+            manhattan: manhattan,
+            euclidean: euclidean,
+            positionText: describePosition(dr, dc, manhattan)
+          });
+        }
+
+        // Naturally occurring random patterns (never forced)
+        const badges = [];
+        const notes = [];
+        const isSoloAround = occupiedNeighbors.length === 0;
+        const isWideFrontBack = !hasImmediateFrontOrBackInCol;
+        const activeUserName = (seats[userIdx] && seats[userIdx].name) || getMyName();
+
+        if (isSoloAround) {
+          badges.push({ text: "周囲に誰もいない（ソロ・ゆったり席）", cls: "solo" });
+          notes.push("周囲8マスに誰もいない、静かでゆったりしたソロ席がランダム出現！");
+        }
+
+        if (isWideFrontBack) {
+          badges.push({ text: "前後が離れている配置", cls: "spaced" });
+          notes.push("同じ縦列のすぐ前後に人がいない、前後ゆとりある配置になりました。");
+        }
+
+        if (!hasAdjacentFrontBackOrSide && !isSoloAround) {
+          badges.push({ text: "上下左右空き・斜めにメンバー", cls: "spaced" });
+          notes.push("上下左右は空きで、斜め方向にメンバーがいるユニークな配置です。");
+        }
+
+        const nearOshi = oshiDistances.find(function (d) {
+          return typeof d.manhattan === "number" && d.manhattan <= 1;
+        });
+        if (nearOshi) {
+          badges.push({ text: "推し(" + nearOshi.name + ")とすぐ近く！", cls: "near" });
+          notes.push("推し（" + nearOshi.name + "）と" + nearOshi.positionText + "の近距離！");
+        }
+
+        if (badges.length === 0) {
+          badges.push({ text: "通常ランダム配置", cls: "" });
+        }
+
+        if (notes.length === 0) {
+          notes.push(
+            activeUserName + "は" + getSeatCode(userIdx) + "（" + getRowLabel(userRow) + "）に着席。10人とランダム配置完了！"
+          );
+        }
+
+        return {
+          userIdx: userIdx,
+          userName: activeUserName,
+          myCode: userIdx >= 0 ? getSeatCode(userIdx) : "-",
+          myRowLabel: userIdx >= 0 ? getRowLabel(userRow) : "-",
+          neighbors: neighbors,
+          occupiedNeighbors: occupiedNeighbors,
+          isSoloAround: isSoloAround,
+          isWideFrontBack: isWideFrontBack,
+          oshiDistances: oshiDistances,
+          badges: badges,
+          comment: notes.join(" / ")
+        };
+      }
+
+      /* =====================================================================
+         4. UI Rendering (Shuffle View & Saved Results View)
+         ===================================================================== */
+      function renderOshiChips() {
+        const container = document.getElementById("oshi-selector");
+        if (!container) return;
+        container.innerHTML = "";
+
+        for (let i = 0; i < TREASURE_MEMBERS.length; i++) {
+          const m = TREASURE_MEMBERS[i];
+          const selected = state.selectedOshiIds.indexOf(m.id) !== -1;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "oshi-chip" + (selected ? " selected" : "");
+          btn.setAttribute("aria-pressed", selected ? "true" : "false");
+          btn.textContent = (selected ? "♡ " : "") + m.name;
+          btn.addEventListener("click", function () {
+            const idx = state.selectedOshiIds.indexOf(m.id);
+            if (idx !== -1) {
+              state.selectedOshiIds.splice(idx, 1);
+            } else {
+              state.selectedOshiIds.push(m.id);
+            }
+            refreshCurrentView(false);
+          });
+          container.appendChild(btn);
+        }
+      }
+
+      function renderOutcomeBanner(info) {
+        const commentEl = document.getElementById("outcome-comment");
+        const badgesEl = document.getElementById("outcome-badges");
+        if (commentEl) {
+          commentEl.textContent = info.comment;
+        }
+        if (badgesEl) {
+          badgesEl.innerHTML = "";
+          for (let i = 0; i < info.badges.length; i++) {
+            const b = info.badges[i];
+            const span = document.createElement("span");
+            span.className = "outcome-badge" + (b.cls ? " " + b.cls : "");
+            span.textContent = b.text;
+            badgesEl.appendChild(span);
+          }
+        }
+      }
+
+      function renderSeatingGrid(animate) {
+        const grid = document.getElementById("seating-grid");
+        if (!grid) return;
+        grid.innerHTML = "";
+
+        for (let i = 0; i < TOTAL_SEATS; i++) {
+          const person = state.seats[i];
+          const code = getSeatCode(i);
+          const isUser = Boolean(person && person.isUser);
+          const isOshi = Boolean(person && !person.isUser && state.selectedOshiIds.indexOf(person.id) !== -1);
+
+          const cell = document.createElement("div");
+          let cls = "seat-cell";
+          if (!person) {
+            cls += " is-empty";
+          } else if (isUser) {
+            cls += " is-user";
+          } else if (isOshi) {
+            cls += " is-oshi";
+          }
+          if (animate) {
+            cls += " animate";
+          }
+          cell.className = cls;
+
+          const top = document.createElement("div");
+          top.className = "seat-top";
+
+          const codeSpan = document.createElement("span");
+          codeSpan.className = "seat-code";
+          codeSpan.textContent = code;
+          top.appendChild(codeSpan);
+
+          if (isUser) {
+            const tag = document.createElement("span");
+            tag.className = "seat-tag user";
+            tag.textContent = "★ 自分";
+            top.appendChild(tag);
+          } else if (isOshi) {
+            const tag = document.createElement("span");
+            tag.className = "seat-tag oshi";
+            tag.textContent = "♡ 推し";
+            top.appendChild(tag);
+          }
+
+          cell.appendChild(top);
+
+          if (!person) {
+            const emptyDiv = document.createElement("div");
+            emptyDiv.className = "seat-empty-label";
+            emptyDiv.textContent = "空席";
+            cell.appendChild(emptyDiv);
+          } else {
+            const nameDiv = document.createElement("div");
+            nameDiv.className = "seat-name";
+            nameDiv.textContent = person.name;
+            cell.appendChild(nameDiv);
+
+            const subDiv = document.createElement("div");
+            subDiv.className = "seat-sub";
+            subDiv.textContent = person.isUser ? "あなたの席" : "TREASURE（" + person.jp + "）";
+            cell.appendChild(subDiv);
+          }
+
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderNeighbors(info) {
+        const pill = document.getElementById("my-seat-pill");
+        const container = document.getElementById("neighbors-container");
+        if (pill) {
+          pill.textContent = getMyName() + "：" + info.myCode;
+        }
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (info.isSoloAround) {
+          const soloBox = document.createElement("div");
+          soloBox.className = "solo-box";
+          soloBox.innerHTML =
+            "<div>✨ 周囲に誰もいません（ソロ席）</div>" +
+            "<p>左右・前後・斜めの隣接席はすべて空席の、ゆったり＆静かな配置です。</p>";
+          container.appendChild(soloBox);
+        }
+
+        const list = document.createElement("div");
+        list.className = "neighbor-list";
+
+        for (let i = 0; i < info.neighbors.length; i++) {
+          const n = info.neighbors[i];
+          const row = document.createElement("div");
+          row.className = "neighbor-row";
+
+          const left = document.createElement("div");
+          const dir = document.createElement("span");
+          dir.className = "neighbor-dir";
+          dir.textContent = n.dirLabel;
+          left.appendChild(dir);
+
+          const seat = document.createElement("span");
+          seat.className = "neighbor-seat";
+          seat.textContent = "[" + n.code + "]";
+          left.appendChild(seat);
+
+          const right = document.createElement("span");
+          if (!n.occupant) {
+            right.className = "neighbor-who empty";
+            right.textContent = "空席";
+          } else {
+            const isOshi = !n.occupant.isUser && state.selectedOshiIds.indexOf(n.occupant.id) !== -1;
+            right.className = "neighbor-who" + (isOshi ? " oshi" : "");
+            right.textContent = (isOshi ? "♡ " : "") + n.occupant.name;
+          }
+
+          row.appendChild(left);
+          row.appendChild(right);
+          list.appendChild(row);
+        }
+
+        container.appendChild(list);
+      }
+
+      function renderOshiDistances(info) {
+        const container = document.getElementById("oshi-distance-container");
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (!info.oshiDistances || info.oshiDistances.length === 0) {
+          const p = document.createElement("p");
+          p.className = "section-sub";
+          p.textContent = "推しメンバーが未選択です。上のボタンから推しを選ぶと距離を表示します。";
+          container.appendChild(p);
+          return;
+        }
+
+        for (let i = 0; i < info.oshiDistances.length; i++) {
+          const d = info.oshiDistances[i];
+          const card = document.createElement("div");
+          card.className = "oshi-dist-card";
+
+          const top = document.createElement("div");
+          top.className = "oshi-dist-top";
+
+          const title = document.createElement("span");
+          title.textContent = "♡ " + d.name + "（" + d.jp + "）";
+          top.appendChild(title);
+
+          const seatPill = document.createElement("span");
+          seatPill.className = "oshi-seat-pill";
+          seatPill.textContent = "席：" + d.code;
+          top.appendChild(seatPill);
+
+          card.appendChild(top);
+
+          const main = document.createElement("div");
+          main.className = "oshi-dist-main";
+          main.textContent = "位置関係：" + d.positionText;
+          card.appendChild(main);
+
+          if (typeof d.manhattan === "number") {
+            const sub = document.createElement("div");
+            sub.className = "oshi-dist-sub";
+            sub.textContent = "マンハッタン距離：" + d.manhattan + " ／ 直線距離：" + d.euclidean;
+            card.appendChild(sub);
+          }
+
+          container.appendChild(card);
+        }
+      }
+
+      /* =====================================================================
+         5. Short Share Text, Copy, X Share & Canvas PNG Export
+         ===================================================================== */
+      function buildShortShareText() {
+        const info = state.analysis || analyzeSeats(state.seats);
+        const oshiPart =
+          info.oshiDistances.length > 0
+            ? " 推し(" + info.oshiDistances[0].name + "):" + info.oshiDistances[0].positionText
+            : "";
+        const neighborPart = info.isSoloAround
+          ? " 周囲空き"
+          : info.occupiedNeighbors.length > 0
+            ? " 隣:" + info.occupiedNeighbors[0].occupant.name
+            : "";
+
+        const combined =
+          "TREASURE席替え#" +
+          state.drawCount +
+          " " +
+          getMyName() +
+          "=" +
+          info.myCode +
+          neighborPart +
+          oshiPart +
+          " #TREASURE #席替え";
+
+        return combined.length <= 140 ? combined : combined.slice(0, 137) + "…";
+      }
+
+      function renderShareControls() {
+        const shortText = buildShortShareText();
+        const preview = document.getElementById("short-share-preview");
+        const lenPill = document.getElementById("share-length-pill");
+        const xLink = document.getElementById("share-x-link");
+
+        if (preview) {
+          preview.textContent = shortText;
+        }
+        if (lenPill) {
+          lenPill.textContent = shortText.length + " / 140文字";
+        }
+        if (xLink) {
+          xLink.href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shortText);
+        }
+      }
+
+      function copyShortText() {
+        const text = buildShortShareText();
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).then(
+            function () {
+              showToast("短い共有文をコピーしました！");
+            },
+            function () {
+              fallbackCopy(text);
+            }
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("短い共有文をコピーしました！");
+        } catch (err) {
+          showToast("コピーできませんでした。短文を選択してコピーしてください。");
+        }
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      }
+
+      function buildSummaryCanvas(seatsArr, infoObj, oshiIdsArr, drawNum, userNameStr, topLineStr) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200;
+        canvas.height = 920;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        bg.addColorStop(0, "#e0f2fe");
+        bg.addColorStop(0.5, "#f8fafc");
+        bg.addColorStop(1, "#e0e7ff");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        drawRoundedRect(ctx, 36, 28, 1128, 124, 20);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#bae6fd";
+        ctx.stroke();
+
+        ctx.fillStyle = "#0284c7";
+        ctx.font = "bold 24px sans-serif";
+        ctx.fillText("TREASURE 20席ランダム席替え #" + drawNum, 64, 68);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 17px sans-serif";
+        ctx.fillText(topLineStr, 64, 102, 1070);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText("★ " + userNameStr + "の席：" + infoObj.myCode + "（" + infoObj.myRowLabel + "）", 64, 132);
+
+        drawRoundedRect(ctx, 220, 166, 760, 32, 10);
+        ctx.fillStyle = "#0284c7";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("▲ FRONT / STAGE（A列側） ▲", 600, 187);
+        ctx.textAlign = "left";
+
+        const gx = 36;
+        const gy = 210;
+        const gw = 1128;
+        const gh = 476;
+        const gap = 12;
+        const cw = (gw - gap * (COLS - 1)) / COLS;
+        const ch = (gh - gap * (ROWS - 1)) / ROWS;
+
+        for (let i = 0; i < TOTAL_SEATS; i++) {
+          const r = Math.floor(i / COLS);
+          const c = i % COLS;
+          const x = gx + c * (cw + gap);
+          const y = gy + r * (ch + gap);
+          const person = seatsArr[i];
+          const code = getSeatCode(i);
+
+          drawRoundedRect(ctx, x, y, cw, ch, 12);
+
+          if (!person) {
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fill();
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.stroke();
+
+            ctx.fillStyle = "#64748b";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText(code, x + 10, y + 20);
+
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "bold 14px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("空席", x + cw / 2, y + ch / 2 + 6);
+            ctx.textAlign = "left";
+          } else {
+            const isOshi = !person.isUser && Array.isArray(oshiIdsArr) && oshiIdsArr.indexOf(person.id) !== -1;
+            if (person.isUser) {
+              ctx.fillStyle = "#fef3c7";
+              ctx.fill();
+              ctx.lineWidth = 2.5;
+              ctx.strokeStyle = "#d97706";
+              ctx.stroke();
+            } else if (isOshi) {
+              ctx.fillStyle = "#e0f2fe";
+              ctx.fill();
+              ctx.lineWidth = 2.5;
+              ctx.strokeStyle = "#0284c7";
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = "#ffffff";
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = "#cbd5e1";
+              ctx.stroke();
+            }
+
+            ctx.fillStyle = "#475569";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillText(code, x + 10, y + 20);
+
+            if (person.isUser || isOshi) {
+              ctx.textAlign = "right";
+              ctx.fillStyle = person.isUser ? "#b45309" : "#0369a1";
+              ctx.font = "bold 11px sans-serif";
+              ctx.fillText(person.isUser ? "★ 自分" : "♡ 推し", x + cw - 10, y + 20);
+              ctx.textAlign = "left";
+            }
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(person.name, x + cw / 2, y + ch / 2 + 7, cw - 20);
+            ctx.textAlign = "left";
+          }
+        }
+
+        drawRoundedRect(ctx, 36, 702, 1128, 186, 20);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#bae6fd";
+        ctx.stroke();
+
+        const neighborText = infoObj.isSoloAround
+          ? "隣の席：周囲8マスに誰もいません（ソロ席）"
+          : "隣の席：" +
+            infoObj.occupiedNeighbors
+              .map(function (n) {
+                return n.dirLabel + "=" + n.occupant.name + "(" + n.code + ")";
+              })
+              .join(" / ");
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(neighborText, 64, 738, 1070);
+
+        const oshiText =
+          infoObj.oshiDistances.length > 0
+            ? "推しとの距離：" +
+              infoObj.oshiDistances
+                .map(function (d) {
+                  return "♡" + d.name + "[" + d.code + "] " + d.positionText;
+                })
+                .join(" ／ ")
+            : "推しとの距離：未選択";
+
+        ctx.fillStyle = "#0369a1";
+        ctx.font = "bold 15px sans-serif";
+        ctx.fillText(oshiText, 64, 774, 1070);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("特徴メモ：" + infoObj.comment, 64, 810, 1070);
+
+        ctx.fillStyle = "#0284c7";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText("#TREASURE #席替え", 64, 864);
+
+        return canvas;
+      }
+
+      function triggerPngDownload(canvas, filename) {
+        if (!canvas) {
+          showToast("画像生成に対応していない環境です。");
+          return;
+        }
+        const url = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("20席まとめPNG画像を保存しました！");
+      }
+
+      function exportCurrentPng() {
+        try {
+          const info = state.analysis || analyzeSeats(state.seats);
+          const canvas = buildSummaryCanvas(
+            state.seats,
+            info,
+            state.selectedOshiIds,
+            state.drawCount,
+            getMyName(),
+            buildShortShareText()
+          );
+          triggerPngDownload(canvas, "treasure-20seats-" + state.drawCount + ".png");
+        } catch (err) {
+          showError(err);
+        }
+      }
+
+      function handleXClick(event) {
+        const text = buildShortShareText();
+        const url = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+        if (event && event.currentTarget) {
+          event.currentTarget.href = url;
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        try {
+          const win = window.open(url, "_blank", "noopener,noreferrer");
+          if (!win) {
+            showToast("X投稿画面が開けない場合は「短文コピー」や「画像保存（PNG）」をご利用ください。");
+          } else {
+            showToast("短い共有文入りのX投稿画面を開きました！");
+          }
+        } catch (err) {
+          showToast("短文をセットしました。「短文コピー」や「画像保存（PNG）」も使えます。");
+        }
+      }
+
+      /* =====================================================================
+         6. Saved Results ("保存結果") Page Logic
+         ===================================================================== */
+      function setPage(targetPage) {
+        state.page = targetPage === "saved" ? "saved" : "shuffle";
+        const shuffleEl = document.getElementById("page-shuffle");
+        const savedEl = document.getElementById("page-saved");
+        const tabShuffle = document.getElementById("tab-shuffle-btn");
+        const tabSaved = document.getElementById("tab-saved-btn");
+
+        if (state.page === "saved") {
+          if (shuffleEl) shuffleEl.classList.add("hidden");
+          if (savedEl) savedEl.classList.remove("hidden");
+          if (tabSaved) {
+            tabSaved.classList.add("active");
+            tabSaved.setAttribute("aria-current", "page");
+          }
+          if (tabShuffle) {
+            tabShuffle.classList.remove("active");
+            tabShuffle.removeAttribute("aria-current");
+          }
+          renderSavedView();
+        } else {
+          if (savedEl) savedEl.classList.add("hidden");
+          if (shuffleEl) shuffleEl.classList.remove("hidden");
+          if (tabShuffle) {
+            tabShuffle.classList.add("active");
+            tabShuffle.setAttribute("aria-current", "page");
+          }
+          if (tabSaved) {
+            tabSaved.classList.remove("active");
+            tabSaved.removeAttribute("aria-current");
+          }
+        }
+      }
+
+      function updateSavedBadge() {
+        const badge = document.getElementById("saved-count-badge");
+        if (badge) {
+          badge.textContent = String(state.savedRecords.length);
+        }
+      }
+
+      function saveResult(isAuto) {
+        try {
+          const memoInput = document.getElementById("save-memo-input");
+          const memoVal = memoInput ? memoInput.value.trim() : "";
+          const info = state.analysis || analyzeSeats(state.seats);
+
+          if (
+            isAuto &&
+            state.savedRecords.length > 0 &&
+            state.savedRecords[0].drawCount === state.drawCount &&
+            state.savedRecords[0].isAuto
+          ) {
+            return;
+          }
+
+          const oshiSummary =
+            info.oshiDistances.length > 0
+              ? info.oshiDistances
+                  .map(function (d) {
+                    return "♡" + d.name + "[" + d.code + "] " + d.positionText;
+                  })
+                  .join(" ／ ")
+              : "推し未選択";
+
+          const record = {
+            id: "saved_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+            savedAt: Date.now(),
+            drawCount: state.drawCount,
+            myName: getMyName(),
+            oshiIds: state.selectedOshiIds.slice(),
+            memo: memoVal || (isAuto ? "自動保存" : ""),
+            isFavorite: false,
+            isAuto: Boolean(isAuto),
+            seats: state.seats.map(function (s) {
+              return s ? { id: s.id, name: s.name, jp: s.jp, isUser: Boolean(s.isUser) } : null;
+            }),
+            summary: {
+              myCode: info.myCode,
+              comment: info.comment,
+              oshiSummary: oshiSummary
+            }
+          };
+
+          state.savedRecords.unshift(record);
+          if (state.savedRecords.length > MAX_SAVED) {
+            state.savedRecords = state.savedRecords.slice(0, MAX_SAVED);
+          }
+          if (!state.selectedSavedId) {
+            state.selectedSavedId = record.id;
+          }
+
+          saveStorage();
+          updateSavedBadge();
+
+          if (!isAuto) {
+            if (memoInput) memoInput.value = "";
+            showToast("席替え結果（#" + state.drawCount + "回目）を保存しました！");
+          }
+        } catch (err) {
+          showError(err);
+        }
+      }
+
+      function toggleFavorite(id) {
+        const target = state.savedRecords.find(function (r) {
+          return r.id === id;
+        });
+        if (!target) return;
+        target.isFavorite = !target.isFavorite;
+        saveStorage();
+        renderSavedView();
+        showToast(target.isFavorite ? "お気に入りにピン留めしました" : "お気に入りを解除しました");
+      }
+
+      function deleteSaved(id) {
+        state.savedRecords = state.savedRecords.filter(function (r) {
+          return r.id !== id;
+        });
+        if (state.selectedSavedId === id) {
+          state.selectedSavedId = state.savedRecords.length > 0 ? state.savedRecords[0].id : null;
+        }
+        saveStorage();
+        updateSavedBadge();
+        renderSavedView();
+        showToast("保存結果を削除しました");
+      }
+
+      function clearAllSaved() {
+        if (state.savedRecords.length === 0) return;
+        state.savedRecords = [];
+        state.selectedSavedId = null;
+        saveStorage();
+        updateSavedBadge();
+        renderSavedView();
+        showToast("保存結果をすべて削除しました");
+      }
+
+      function exportJson() {
+        try {
+          const jsonStr = JSON.stringify(state.savedRecords, null, 2);
+          const blob = new Blob([jsonStr], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "treasure-20seats-saved.json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1000);
+          showToast("保存結果をJSONで書き出しました");
+        } catch (err) {
+          showToast("JSON書き出しに失敗しました");
+        }
+      }
+
+      function getFilteredSaved() {
+        if (state.savedFilter === "fav") {
+          return state.savedRecords.filter(function (r) {
+            return Boolean(r.isFavorite);
+          });
+        }
+        return state.savedRecords;
+      }
+
+      function renderSavedView() {
+        updateSavedBadge();
+
+        const allBtn = document.getElementById("filter-all-btn");
+        const favBtn = document.getElementById("filter-fav-btn");
+        const statsEl = document.getElementById("saved-stats-text");
+        const listEl = document.getElementById("saved-list");
+        const detailCard = document.getElementById("saved-detail-card");
+
+        if (allBtn && favBtn) {
+          if (state.savedFilter === "fav") {
+            favBtn.classList.add("active");
+            allBtn.classList.remove("active");
+          } else {
+            allBtn.classList.add("active");
+            favBtn.classList.remove("active");
+          }
+        }
+
+        const filtered = getFilteredSaved();
+        if (statsEl) {
+          statsEl.textContent =
+            "表示中：" + filtered.length + "件 ／ 保存済み：" + state.savedRecords.length + "件（最大" + MAX_SAVED + "件）";
+        }
+
+        if (!listEl || !detailCard) return;
+        listEl.innerHTML = "";
+
+        if (filtered.length === 0) {
+          const emptyList = document.createElement("div");
+          emptyList.className = "card";
+          emptyList.innerHTML =
+            '<p class="section-title" style="font-size: 0.95rem;">保存結果がありません</p>' +
+            '<p class="section-sub">席替えメイン画面の「この結果を保存」または自動保存を使うと履歴が追加されます。</p>';
+          listEl.appendChild(emptyList);
+
+          detailCard.innerHTML =
+            '<p class="section-title" style="font-size: 0.95rem;">詳細ビュー</p>' +
+            '<p class="section-sub">保存した結果を選択すると20席の配置やPNG保存ができます。</p>';
+          return;
+        }
+
+        const hasSelected = filtered.some(function (r) {
+          return r.id === state.selectedSavedId;
+        });
+        if (!hasSelected) {
+          state.selectedSavedId = filtered[0].id;
+        }
+
+        for (let i = 0; i < filtered.length; i++) {
+          const rec = filtered[i];
+          const isSelected = rec.id === state.selectedSavedId;
+
+          const card = document.createElement("div");
+          card.className = "saved-item" + (isSelected ? " selected" : "");
+          card.addEventListener("click", function () {
+            state.selectedSavedId = rec.id;
+            renderSavedView();
+          });
+
+          const top = document.createElement("div");
+          top.className = "saved-item-top";
+
+          const left = document.createElement("div");
+          left.style.display = "flex";
+          left.style.flexWrap = "wrap";
+          left.style.gap = "6px";
+          left.style.alignItems = "center";
+
+          const drawTag = document.createElement("span");
+          drawTag.className = "pill-tag";
+          drawTag.textContent = "#" + rec.drawCount + "回目";
+          left.appendChild(drawTag);
+
+          const seatTag = document.createElement("span");
+          seatTag.className = "legend-pill user";
+          seatTag.textContent = (rec.myName || "自分") + "：" + ((rec.summary && rec.summary.myCode) || "-");
+          left.appendChild(seatTag);
+
+          top.appendChild(left);
+
+          const fav = document.createElement("button");
+          fav.type = "button";
+          fav.className = "fav-btn" + (rec.isFavorite ? " active" : "");
+          fav.textContent = rec.isFavorite ? "★" : "☆";
+          fav.title = "お気に入り切替";
+          fav.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            toggleFavorite(rec.id);
+          });
+          top.appendChild(fav);
+
+          card.appendChild(top);
+
+          const meta = document.createElement("div");
+          meta.className = "saved-meta";
+          meta.textContent = formatDate(rec.savedAt);
+          card.appendChild(meta);
+
+          if (rec.memo) {
+            const memo = document.createElement("div");
+            memo.className = "saved-memo";
+            memo.textContent = "📝 " + rec.memo;
+            card.appendChild(memo);
+          }
+
+          if (rec.summary && rec.summary.oshiSummary) {
+            const oshiLine = document.createElement("div");
+            oshiLine.className = "saved-meta";
+            oshiLine.style.color = "#0f172a";
+            oshiLine.textContent = rec.summary.oshiSummary;
+            card.appendChild(oshiLine);
+          }
+
+          listEl.appendChild(card);
+        }
+
+        const activeRec =
+          filtered.find(function (r) {
+            return r.id === state.selectedSavedId;
+          }) || filtered[0];
+
+        renderSavedDetailCard(detailCard, activeRec);
+      }
+
+      function renderSavedDetailCard(container, rec) {
+        container.innerHTML = "";
+        if (!rec) return;
+
+        const info = analyzeSeats(rec.seats, rec.oshiIds || []);
+
+        const head = document.createElement("div");
+        head.className = "section-head";
+
+        const titleWrap = document.createElement("div");
+        const h3 = document.createElement("h3");
+        h3.className = "section-title";
+        h3.textContent = "保存結果 #" + rec.drawCount + "回目（" + formatDate(rec.savedAt) + "）";
+        titleWrap.appendChild(h3);
+
+        const sub = document.createElement("p");
+        sub.className = "section-sub";
+        sub.textContent = (rec.myName || "自分") + "の席：" + info.myCode + (rec.memo ? " ／ メモ：" + rec.memo : "");
+        titleWrap.appendChild(sub);
+        head.appendChild(titleWrap);
+
+        const btns = document.createElement("div");
+        btns.className = "save-btn-group";
+
+        const pngBtn = document.createElement("button");
+        pngBtn.type = "button";
+        pngBtn.className = "btn btn-dark";
+        pngBtn.textContent = "🖼️ PNG保存";
+        pngBtn.addEventListener("click", function () {
+          const topLine = rec.memo
+            ? "メモ：" + rec.memo + " ／ " + ((rec.summary && rec.summary.oshiSummary) || "")
+            : (rec.summary && rec.summary.oshiSummary) || info.comment;
+          const canvas = buildSummaryCanvas(
+            rec.seats,
+            info,
+            rec.oshiIds || [],
+            rec.drawCount,
+            rec.myName || "自分",
+            topLine
+          );
+          triggerPngDownload(canvas, "treasure-20seats-saved-" + rec.drawCount + ".png");
+        });
+        btns.appendChild(pngBtn);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-danger-soft";
+        delBtn.textContent = "🗑️ 削除";
+        delBtn.addEventListener("click", function () {
+          deleteSaved(rec.id);
+        });
+        btns.appendChild(delBtn);
+
+        head.appendChild(btns);
+        container.appendChild(head);
+
+        const miniGrid = document.createElement("div");
+        miniGrid.className = "mini-grid";
+
+        for (let i = 0; i < TOTAL_SEATS; i++) {
+          const person = rec.seats[i];
+          const code = getSeatCode(i);
+          const isUser = Boolean(person && person.isUser);
+          const isOshi = Boolean(
+            person && !person.isUser && Array.isArray(rec.oshiIds) && rec.oshiIds.indexOf(person.id) !== -1
+          );
+
+          const cell = document.createElement("div");
+          cell.className =
+            "mini-seat" + (!person ? " is-empty" : isUser ? " is-user" : isOshi ? " is-oshi" : "");
+
+          const top = document.createElement("div");
+          top.style.fontSize = "0.7rem";
+          top.style.fontWeight = "800";
+          top.style.color = "#475569";
+          top.textContent = code + (isUser ? " ★自分" : isOshi ? " ♡推し" : "");
+          cell.appendChild(top);
+
+          const name = document.createElement("div");
+          name.style.fontSize = "0.8rem";
+          name.style.fontWeight = "900";
+          name.style.color = person ? "#0f172a" : "#94a3b8";
+          name.textContent = person ? person.name : "空席";
+          cell.appendChild(name);
+
+          miniGrid.appendChild(cell);
+        }
+
+        container.appendChild(miniGrid);
+
+        const box = document.createElement("div");
+        box.className = "detail-summary-box";
+
+        const line1 = document.createElement("div");
+        line1.style.fontWeight = "800";
+        line1.textContent = info.isSoloAround
+          ? "隣の席：周囲8マスに誰もいません（ソロ席）"
+          : "隣の席：" +
+            info.occupiedNeighbors
+              .map(function (n) {
+                return n.dirLabel + "=" + n.occupant.name + "(" + n.code + ")";
+              })
+              .join(" / ");
+        box.appendChild(line1);
+
+        const line2 = document.createElement("div");
+        line2.style.fontWeight = "800";
+        line2.style.color = "#0369a1";
+        line2.textContent =
+          info.oshiDistances.length > 0
+            ? "推しとの距離：" +
+              info.oshiDistances
+                .map(function (d) {
+                  return "♡" + d.name + "[" + d.code + "] " + d.positionText;
+                })
+                .join(" ／ ")
+            : "推しとの距離：未選択";
+        box.appendChild(line2);
+
+        const line3 = document.createElement("div");
+        line3.style.color = "#475569";
+        line3.style.fontWeight = "700";
+        line3.textContent = "特徴メモ：" + info.comment;
+        box.appendChild(line3);
+
+        container.appendChild(box);
+      }
+
+      /* =====================================================================
+         7. Lifecycle & Event Wiring (Immediately playable on load)
+         ===================================================================== */
+      function refreshCurrentView(animate) {
+        state.analysis = analyzeSeats(state.seats);
+
+        const drawEl = document.getElementById("draw-counter");
+        if (drawEl) {
+          drawEl.textContent = "シャッフル：" + state.drawCount + "回目";
+        }
+
+        updateSavedBadge();
+        renderOshiChips();
+        renderOutcomeBanner(state.analysis);
+        renderSeatingGrid(Boolean(animate));
+        renderNeighbors(state.analysis);
+        renderOshiDistances(state.analysis);
+        renderShareControls();
+
+        if (state.page === "saved") {
+          renderSavedView();
+        }
+      }
+
+      function executeShuffle(animate) {
+        try {
+          state.seats = generateRandomSeats();
+          state.drawCount += 1;
+          refreshCurrentView(animate);
+
+          if (animate && state.autoSave) {
+            saveResult(true);
+            showToast("20席をシャッフル＆自動保存しました（#" + state.drawCount + "回目）");
+          } else if (animate) {
+            showToast("20席をランダムシャッフルしました（#" + state.drawCount + "回目）");
+          }
+        } catch (err) {
+          showError(err);
+        }
+      }
+
+      function updateUserNameInSeats() {
+        const clean = getMyName();
+        for (let i = 0; i < state.seats.length; i++) {
+          if (state.seats[i] && state.seats[i].isUser) {
+            state.seats[i] = {
+              id: "USER_SELF",
+              name: clean,
+              jp: "あなた",
+              isUser: true
+            };
+          }
+        }
+        refreshCurrentView(false);
+      }
+
+      function initApp() {
+        try {
+          loadStorage();
+
+          const shuffleBtn = document.getElementById("shuffle-btn");
+          const nameInput = document.getElementById("my-name-input");
+          const resetNameBtn = document.getElementById("reset-name-btn");
+          const clearOshiBtn = document.getElementById("clear-oshi-btn");
+          const tabShuffle = document.getElementById("tab-shuffle-btn");
+          const tabSaved = document.getElementById("tab-saved-btn");
+          const jumpSavedBtn = document.getElementById("jump-saved-btn");
+          const backShuffleBtn = document.getElementById("back-shuffle-btn");
+          const saveCurrentBtn = document.getElementById("save-current-btn");
+          const autoSaveCb = document.getElementById("auto-save-checkbox");
+          const copyShortBtn = document.getElementById("copy-short-btn");
+          const savePngBtn = document.getElementById("save-png-btn");
+          const shareXLink = document.getElementById("share-x-link");
+          const filterAllBtn = document.getElementById("filter-all-btn");
+          const filterFavBtn = document.getElementById("filter-fav-btn");
+          const exportJsonBtn = document.getElementById("export-json-btn");
+          const clearSavedBtn = document.getElementById("clear-saved-btn");
+
+          if (autoSaveCb) {
+            autoSaveCb.checked = state.autoSave;
+            autoSaveCb.addEventListener("change", function (ev) {
+              state.autoSave = Boolean(ev.target.checked);
+              saveStorage();
+              showToast(state.autoSave ? "シャッフル時の自動保存をONにしました" : "シャッフル時の自動保存をOFFにしました");
+            });
+          }
+
+          if (shuffleBtn) {
+            shuffleBtn.addEventListener("click", function () {
+              executeShuffle(true);
+            });
+          }
+
+          if (nameInput) {
+            nameInput.addEventListener("input", function (ev) {
+              state.myName = ev.target.value;
+              updateUserNameInSeats();
+            });
+          }
+
+          if (resetNameBtn) {
+            resetNameBtn.addEventListener("click", function () {
+              state.myName = "自分";
+              if (nameInput) nameInput.value = "自分";
+              updateUserNameInSeats();
+              showToast("名前を「自分」に戻しました");
+            });
+          }
+
+          if (clearOshiBtn) {
+            clearOshiBtn.addEventListener("click", function () {
+              state.selectedOshiIds = [];
+              refreshCurrentView(false);
+              showToast("推し選択を解除しました");
+            });
+          }
+
+          if (tabShuffle) {
+            tabShuffle.addEventListener("click", function () {
+              setPage("shuffle");
+            });
+          }
+
+          if (tabSaved) {
+            tabSaved.addEventListener("click", function () {
+              setPage("saved");
+            });
+          }
+
+          if (jumpSavedBtn) {
+            jumpSavedBtn.addEventListener("click", function () {
+              setPage("saved");
+            });
+          }
+
+          if (backShuffleBtn) {
+            backShuffleBtn.addEventListener("click", function () {
+              setPage("shuffle");
+            });
+          }
+
+          if (saveCurrentBtn) {
+            saveCurrentBtn.addEventListener("click", function () {
+              saveResult(false);
+            });
+          }
+
+          if (copyShortBtn) {
+            copyShortBtn.addEventListener("click", copyShortText);
+          }
+
+          if (savePngBtn) {
+            savePngBtn.addEventListener("click", exportCurrentPng);
+          }
+
+          if (shareXLink) {
+            shareXLink.addEventListener("click", handleXClick);
+          }
+
+          if (filterAllBtn) {
+            filterAllBtn.addEventListener("click", function () {
+              state.savedFilter = "all";
+              renderSavedView();
+            });
+          }
+
+          if (filterFavBtn) {
+            filterFavBtn.addEventListener("click", function () {
+              state.savedFilter = "fav";
+              renderSavedView();
+            });
+          }
+
+          if (exportJsonBtn) {
+            exportJsonBtn.addEventListener("click", exportJson);
+          }
+
+          if (clearSavedBtn) {
+            clearSavedBtn.addEventListener("click", clearAllSaved);
+          }
+
+          // Immediately start shuffled and playable on load
+          executeShuffle(false);
+        } catch (err) {
+          showError(err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
